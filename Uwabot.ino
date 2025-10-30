@@ -1,3 +1,17 @@
+// Change PROGTYPE macro to define which type is this program
+// 0 for sub (bot,recieve) type, 1 for dom (control,send) type
+#define PROGTYPE 0
+
+/*
+#if PROGTYPE == 0
+  #include "sub.h"
+#elif PROGTYPE == 1
+  #include "dom.h"
+#else
+  #error PROGTYPE must be 0 or 1
+#endif
+*/
+
 #include "configLora.h"
 
 extern SoftwareSerial LoraSerial;
@@ -22,5 +36,17 @@ void setup() {
 }
 
 void loop() {
-  ;
+  /*
+  #if PROGTYPE == 0
+    // sub
+    DebugSerial.println("INFO: this program is compiled in sub mode");
+    listenTest();
+  #elif PROGTYPE == 1
+    // dom
+    DebugSerial.println("INFO: this program is compiled in dom mode");
+    sendTest();
+  #else
+    #error PROGTYPE must be 0 or 1
+  #endif
+  */
 }

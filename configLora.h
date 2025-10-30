@@ -42,15 +42,19 @@ All code here is oriented for A39C-T400A22D1a lora module
 #define LORA_PACKSIZE 20
 // Sleep Time
 #define LORA_SLEEPTIME 0
-// Local Group & Addr
+// Group & Addr
+// Addr 25 for sub, 26 for dom
 #define LORA_LOCGROUP 25
-#define LORA_LOCADDR 25
-// Target Group & Addr
 #define LORA_TARGGROUP 25
-#define LORA_TARGADDR 26
-
-// Others
-#define LORA_HANDSHAKE_TIMEOUT 10000
+#if PROGTYPE == 0
+  #define LORA_LOCADDR 25
+  #define LORA_TARGADDR 26
+#elif PROGTYPE == 1
+  #define LORA_LOCADDR 26
+  #define LORA_TARGADDR 25
+#else
+  #error PROGTYPE must be 0 or 1
+#endif
 
 void loraConfig();
 void loraWorkMode();
