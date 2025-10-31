@@ -33,13 +33,15 @@ All code here is oriented for A39C-T400A22D1a lora module
       bit(4,3)[power = 21dBm (0b11)],
       bit(2,0)[airSpeed = 4.8K (0b010)]
   therefore data = 0b001010011010 */
-#define LORA_CHANNEL 25
+#define LORA_CHANNEL 20
 #define LORA_TRANSARGS LORA_CHANNEL >> 3, (byte)(LORA_CHANNEL << 5) + 0b11010
 // Transmission Mode
 // 0x01 for transparent, 0x02 for fix-point, others in the docs
-#define LORA_WORKMODE 0x00, 0x02
+#define LORA_WORKMODE 0x00, 0x01
+// Main Mode or Follow Mode
+#define LORA_MAINORFOLLOW 0x00
 // Pack Size
-#define LORA_PACKSIZE 20
+#define LORA_PACKSIZE 0x40
 // Sleep Time
 #define LORA_SLEEPTIME 0
 // Group & Addr
