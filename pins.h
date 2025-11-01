@@ -2,6 +2,7 @@
 
 #define PINMD0 4
 #define PINMD1 5
+#define PINLED 13
 
 #define PINLORARX 2
 #define PINLORATX 3

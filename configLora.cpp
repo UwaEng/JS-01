@@ -1,42 +1,16 @@
 #include "configLora.h"
 
-void loraSerialBufClear();
-void loraSerialBufClearPrt();
+void loraCheckReturn(int, byte*);
+void loraBufClear();
+void loraBufClearPrintChar();
 void critErrorAct();
 void loraTryHandshake();
 void loraReset();
 void loraConfigMode();
 
 void loraConfig() {
-  /*
-  A function simply to make the setup() function prettier
-  
-  Configs Lora as follows:
-    Baud Rate: 9600 bps
-    LoraSerial Arguments:
-      Data Bits: 8
-      Stop Bits: 1
-      Correction Bits: NONE
-    Transmission Arguments:
-      Channel: 25
-      Transmission Power: 22dBm
-      On Air Speed Rate: 4.8K
-    Transmission Mode: Fix-point
-    Pack Size: 20
-    Sleep Time: 0
-    Local Group: 25
-    Local Addr: 25
-    Targ Group: 25
-    Targ Addr: 26
-  */
-
-  // Lora enter config mode
   loraConfigMode();
-
-  // Handshake
   loraTryHandshake();
-
-  // Reset
   loraReset();
 
   // This code is really shitty,
@@ -71,30 +45,12 @@ void loraConfig() {
   LoraSerial.write(buf, 61);
   DebugSerial.print("INFO: sending config cmd\n\tres: ");
 
-  int cnt = 0;
-  int correctcnt = 0;
-  while (true) {
-    if (LoraSerial.available() > 0) {
-      byte ret = LoraSerial.read();
-      DebugSerial.print(ret);
-      DebugSerial.print(", ");
+  delay(100);
 
-      if (correctcnt >= 3) {
-        break;
-      }
-      if (ret == buf[cnt]) {
-        correctcnt++;
-      } else {
-        // Unknown return value
-        DebugSerial.print("(wrong byte)");
-        critErrorAct();
-      }
-      cnt++;
-    }
-  }
+  const byte corrbuf[] = {0x80, 0x04, 0x1E};
+  loraCheckReturn(3, corrbuf);
   DebugSerial.println();
   DebugSerial.println("INFO: lora config success");
-  loraSerialBufClear();
 }
 
 void loraTryHandshake() {
@@ -106,7 +62,7 @@ void loraTryHandshake() {
 
   delay(100);
 
-  loraSerialBufClearPrt();
+  loraCheckReturn(3, handshakemsg);
   DebugSerial.println();
   DebugSerial.println("INFO: handshake success");
 }
@@ -115,11 +71,41 @@ void loraReset() {
   byte resetmsg[] = {0x80, 0x23, 0x01};
   LoraSerial.write(resetmsg, 3);
   DebugSerial.print("INFO: sending reset cmd\n\tres: ");
-  delay(100);
-  loraSerialBufClearPrt();
+  delay(140);
 
+  const byte corrbuf[] = {13, 10, 79, 75, 13, 10};
+  loraCheckReturn(6, corrbuf);
+
+  DebugSerial.println();
   DebugSerial.println("INFO: reset success");
-  loraSerialBufClear();
+  loraBufClear();
+}
+
+void loraCheckReturn(int corrlenn, byte *corrbuf) {
+  int corrlen = corrlenn - 1;
+  int cnt = 0;
+  int correctcnt = 0;
+  while (true) {
+    if (LoraSerial.available() > 0) {
+      byte ret = LoraSerial.read();
+      DebugSerial.print(ret);
+      DebugSerial.print(", ");
+
+      if (correctcnt >= corrlen) {
+        break;
+      }
+      if (ret == corrbuf[cnt]) {
+        correctcnt++;
+      } else {
+        // Unknown return value
+        DebugSerial.print("(wrong byte)");
+        critErrorAct();
+      }
+      cnt++;
+    }
+  }
+  loraBufClear();
+  return;
 }
 
 void loraConfigMode() {
@@ -136,10 +122,10 @@ void loraWorkMode() {
   DebugSerial.println("INFO: lora entered work mode");
 }
 
-void loraSerialBufClear() {
+void loraBufClear() {
   while (LoraSerial.read() >= 0) {}
 }
-void loraSerialBufClearPrt() {
+void loraBufClearPrintChar() {
   while (LoraSerial.available() > 0) {
     DebugSerial.print((char)LoraSerial.read());
   }
