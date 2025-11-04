@@ -48,10 +48,10 @@ All code here is oriented for A39C-T400A22D1a lora module
 // Addr 25 for sub, 26 for dom
 #define LORA_LOCGROUP 25
 #define LORA_TARGGROUP 25
-#if PROGTYPE == 0
+#if PROGTYPE == SUB
   #define LORA_LOCADDR 25
   #define LORA_TARGADDR 26
-#elif PROGTYPE == 1
+#elif PROGTYPE == DOM
   #define LORA_LOCADDR 26
   #define LORA_TARGADDR 25
 #else

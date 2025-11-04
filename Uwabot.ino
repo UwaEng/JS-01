@@ -1,6 +1,8 @@
 // Change PROGTYPE macro to define which type is this program
 // 0 for sub (bot,recieve) type, 1 for dom (control,send) type
-#define PROGTYPE 0
+#define SUB 0
+#define DOM 1
+#define PROGTYPE DOM
 
 #include "configLora.h"
 
@@ -25,7 +27,27 @@ void setup() {
 
   digitalWrite(PINLED, HIGH);
   DebugSerial.println("INFO: Lora module setup complete, entered work mode");
+  #if PROGTYPE == SUB
+    DebugSerial.println("SUB started");
+  #elif PROGTYPE == DOM
+    DebugSerial.println("DOM start");
+  #else
+    #error PROGTYPE must be 0 or 1
+  #endif
 }
 
 void loop() {
+  #if PROGTYPE == SUB
+    LoraSerial.println("Hello world!");
+    DebugSerial.print("sent ");
+    delay(2000);
+  #elif PROGTYPE == DOM
+    if (LoraSerial.available() > 0) {
+      byte ret = LoraSerial.read();
+      DebugSerial.print((char)ret);
+    }
+    delay(1000);
+  #else
+    #error PROGTYPE must be 0 or 1
+  #endif
 }
