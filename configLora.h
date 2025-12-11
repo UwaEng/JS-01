@@ -37,23 +37,23 @@ All code here is oriented for A39C-T400A22D1a lora module
 #define LORA_TRANSARGS LORA_CHANNEL >> 3, (byte)(LORA_CHANNEL << 5) + 0b11010
 // Transmission Mode
 // 0x01 for transparent, 0x02 for fix-point, others in the docs
-#define LORA_WORKMODE 0x00, 0x01
+#define LORA_WORKMODE 0x00, 0x02
 // Main Mode or Follow Mode
 #define LORA_MAINORFOLLOW 0x00
 // Pack Size
-#define LORA_PACKSIZE 0x40
+#define LORA_PACKSIZE 64
 // Sleep Time
 #define LORA_SLEEPTIME 0
 // Group & Addr
 // Addr 25 for sub, 26 for dom
 #define LORA_LOCGROUP 25
-#define LORA_TARGGROUP 25
+#define LORA_TARGGROUP 0 // unused in fix point mode
 #if PROGTYPE == SUB
   #define LORA_LOCADDR 25
-  #define LORA_TARGADDR 26
+  #define LORA_TARGADDR 0 // unused in fix point mode
 #elif PROGTYPE == DOM
   #define LORA_LOCADDR 26
-  #define LORA_TARGADDR 25
+  #define LORA_TARGADDR 0 // unused in fix point mode
 #else
   #error PROGTYPE must be 0 or 1
 #endif

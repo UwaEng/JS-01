@@ -2,7 +2,7 @@
 // 0 for sub (bot,recieve) type, 1 for dom (control,send) type
 #define SUB 0
 #define DOM 1
-#define PROGTYPE DOM
+#define PROGTYPE SUB
 
 #include "configLora.h"
 
@@ -19,7 +19,7 @@ void setup() {
   DebugSerial.println();
   
   // debug purpose only, remove this line
-  // while(true) {digitalWrite(PINMD0, LOW);digitalWrite(PINMD1, LOW);delay(120);};
+  //while(true) {digitalWrite(PINMD0, LOW);digitalWrite(PINMD1, LOW);delay(120);};
 
   loraConfig();
 
@@ -37,14 +37,18 @@ void setup() {
 }
 
 void loop() {
-  #if PROGTYPE == SUB
+  #if PROGTYPE == DOM
+    LoraSerial.write((byte)25);
+    LoraSerial.write((byte)25);
+    LoraSerial.write((byte)20);
+
     LoraSerial.println("Hello world!");
     DebugSerial.print("sent ");
     delay(2000);
-  #elif PROGTYPE == DOM
+  #elif PROGTYPE == SUB
     if (LoraSerial.available() > 0) {
-      byte ret = LoraSerial.read();
-      DebugSerial.print((char)ret);
+      String msg = LoraSerial.readStringUntil('\n');
+      DebugSerial.println(msg);
     }
     delay(1000);
   #else

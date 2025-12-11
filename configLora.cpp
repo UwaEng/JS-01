@@ -49,8 +49,6 @@ void loraConfig() {
 }
 
 void loraTryHandshake() {
-  // return true for success, false for error
-  // but it'll show up in debug anyway
   byte handshakemsg[] = {0, 0, 1};
   LoraSerial.write(handshakemsg, 3);
   DebugSerial.print("INFO: sending handshake, note that the program will wait forever\n\tres: ");
