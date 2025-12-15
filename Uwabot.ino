@@ -6,6 +6,14 @@
 
 #include "configLora.h"
 
+#if PROGTYPE == SUB
+  #include "sub.h"
+#elif PROGTYPE == DOM
+  #include "dom.h"
+#else
+  #error PROGTYPE must be 0 or 1
+#endif
+
 extern SoftwareSerial LoraSerial;
 
 void setup() {
@@ -15,43 +23,51 @@ void setup() {
   pinMode(PINMD1, OUTPUT);
   pinMode(PINLED, OUTPUT);
   LoraSerial.begin(9600);
+  LoraSerial.setTimeout(1000);
   DebugSerial.begin(9600);
+  DebugSerial.setTimeout(1000);
+
   DebugSerial.println();
-  
-  // debug purpose only, remove this line
-  //while(true) {digitalWrite(PINMD0, LOW);digitalWrite(PINMD1, LOW);delay(120);};
+
+  // Init Special Pins
+  #if PROGTYPE == SUB
+    pinMode(PINMOTOR0, OUTPUT);
+    pinMode(PINMOTOR1, OUTPUT);
+    pinMode(PINMOTOR2, OUTPUT);
+    pinMode(PINMOTOR3, OUTPUT);
+  #elif PROGTYPE == DOM
+    // nothing for now
+  #endif
+
 
   loraConfig();
 
   loraWorkMode();
 
   digitalWrite(PINLED, HIGH);
-  DebugSerial.println("INFO: Lora module setup complete, entered work mode");
+  // Note: F() macro stores the string in the program instead of in RAM, which saves up the valuable memory in Arduino
+  // All constant strings in this program will be used this way
+  DebugSerial.println(F("INFO: Lora module setup complete, entered work mode"));
   #if PROGTYPE == SUB
-    DebugSerial.println("SUB started");
+    DebugSerial.println(F("SUB started"));
   #elif PROGTYPE == DOM
-    DebugSerial.println("DOM start");
-  #else
-    #error PROGTYPE must be 0 or 1
+    DebugSerial.println(F("DOM start"));
+    loraSendPing();
   #endif
 }
 
 void loop() {
-  #if PROGTYPE == DOM
-    LoraSerial.write((byte)25);
-    LoraSerial.write((byte)25);
-    LoraSerial.write((byte)20);
-
-    LoraSerial.println("Hello world!");
-    DebugSerial.print("sent ");
-    delay(2000);
-  #elif PROGTYPE == SUB
+  #if PROGTYPE == SUB
+    /*
     if (LoraSerial.available() > 0) {
       String msg = LoraSerial.readStringUntil('\n');
       DebugSerial.println(msg);
     }
-    delay(1000);
-  #else
-    #error PROGTYPE must be 0 or 1
+    */
+    subLoraAction();
+    delay(10);
+  #elif PROGTYPE == DOM
+    domLoraAction();
+    delay(10);
   #endif
 }

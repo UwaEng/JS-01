@@ -38,39 +38,39 @@ void loraConfig() {
     0x00,0x00,0x00,0x00,0x17,0x02 //0x1C to 0x21, related to relay mode
   };
   LoraSerial.write(buf, 61);
-  DebugSerial.print("INFO: sending config cmd\n\tres: ");
+  DebugSerial.print(F("INFO: sending config cmd\n\tres: "));
 
   delay(100);
 
   const byte corrbuf[] = {0x80, 0x04, 0x1E};
   loraCheckReturn(3, corrbuf);
   DebugSerial.println();
-  DebugSerial.println("INFO: lora config success");
+  DebugSerial.println(F("INFO: lora config success"));
 }
 
 void loraTryHandshake() {
   byte handshakemsg[] = {0, 0, 1};
   LoraSerial.write(handshakemsg, 3);
-  DebugSerial.print("INFO: sending handshake, note that the program will wait forever\n\tres: ");
+  DebugSerial.print(F("INFO: sending handshake, note that the program will wait forever\n\tres: "));
 
   delay(100);
 
   loraCheckReturn(3, handshakemsg);
   DebugSerial.println();
-  DebugSerial.println("INFO: handshake success");
+  DebugSerial.println(F("INFO: handshake success"));
 }
 
 void loraReset() {
   byte resetmsg[] = {0x80, 0x23, 0x01};
   LoraSerial.write(resetmsg, 3);
-  DebugSerial.print("INFO: sending reset cmd\n\tres: ");
+  DebugSerial.print(F("INFO: sending reset cmd\n\tres: "));
   delay(140);
 
   const byte corrbuf[] = {13, 10, 79, 75, 13, 10};
   loraCheckReturn(6, corrbuf);
 
   DebugSerial.println();
-  DebugSerial.println("INFO: reset success");
+  DebugSerial.println(F("INFO: reset success"));
   loraBufClear();
 }
 
@@ -91,7 +91,7 @@ void loraCheckReturn(int corrlenn, byte *corrbuf) {
         correctcnt++;
       } else {
         // Unknown return value
-        DebugSerial.print("(wrong byte)");
+        DebugSerial.print(F("(wrong byte)"));
         critErrorAct();
       }
       cnt++;
@@ -105,14 +105,14 @@ void loraConfigMode() {
   digitalWrite(PINMD0, LOW);
   digitalWrite(PINMD1, LOW);
   delay(120);
-  DebugSerial.println("INFO: lora entered config mode");
+  DebugSerial.println(F("INFO: lora entered config mode"));
 }
 
 void loraWorkMode() {
   digitalWrite(PINMD0, HIGH);
   digitalWrite(PINMD1, LOW);
   delay(120);
-  DebugSerial.println("INFO: lora entered work mode");
+  DebugSerial.println(F("INFO: lora entered work mode"));
 }
 
 void loraBufClear() {
@@ -126,6 +126,6 @@ void loraBufClearPrintChar() {
 
 void critErrorAct() {
   DebugSerial.println();
-  DebugSerial.println("ERROR: met CRITICAL ERROR, entered loop");
+  DebugSerial.println(F("ERROR: met CRITICAL ERROR, entered loop"));
   while (true) { delay(1000); }
 }

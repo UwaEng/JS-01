@@ -1,5 +1,5 @@
 #pragma once
-#include "pins.h"
+#include "lorapins.h"
 #include <Arduino.h>
 
 /*
