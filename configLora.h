@@ -60,3 +60,4 @@ All code here is oriented for A39C-T400A22D1a lora module
 
 void loraConfig();
 void loraWorkMode();
+void loraPrintln(String);

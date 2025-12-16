@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "lorapins.h"
+#include "configLora.h"
 
 // Pin defs for SUB
 // Modules

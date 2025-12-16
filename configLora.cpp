@@ -24,7 +24,7 @@ void loraConfig() {
     LORA_WORKMODE,    //0x07
     0x05,0x03,0xE8,   //0x08 to 0x09, preserved
     LORA_MAINORFOLLOW,//0x0A
-    0x77, 0x77, 0x77, 0x2E, 0x61, 0x73, 0x68, 0x69, 0x6E, 0x69, 0x6E, 0x67, 0x2E, 0x63, 0x6F, 0x6D, //0x0B, default, AES key
+    80, 75, 85, 83, 85, 119, 97, 98, 111, 116, 83, 117, 88, 89, 73, 79, // AES key
     0x7C,0x7C,0x7C,0x7C,0x7C,0x05, //0x0C to 0x0D, preserved
     LORA_PACKSIZE,    //0x0E
     0x00,0x23,0x00,0x00,0x00,0x3C,0x3C, //0x0F to 0x13, preserved
@@ -99,6 +99,22 @@ void loraCheckReturn(int corrlenn, byte *corrbuf) {
   }
   loraBufClear();
   return;
+}
+
+void loraPrintln(String dat) {
+  #if PROGTYPE == SUB
+    LoraSerial.write(25);
+    LoraSerial.write(25);
+  #elif PROGTYPE == DOM
+    LoraSerial.write(25);
+    LoraSerial.write(26);
+  #endif
+  LoraSerial.write(20);
+  // fucking arduino builtin println give you \r\n, cuz of course, who doesn't use windows nowadays
+  // a mystery char shows up and i fucking debugged for an hour, and finally found \r
+  // fuck you arduino, fuck you bill gates for using CRLF and ruining the documents
+  // so dont use println for my protocol, add \n manually.
+  LoraSerial.print(dat + '\n');
 }
 
 void loraConfigMode() {

@@ -1,5 +1,7 @@
 #include <Arduino.h>
 #include "lorapins.h"
+#include "configLora.h"
+
 /*
 DOM end is literally a relay between bot and control, (with a few auto processing like Copy)
 plug it to the computer and it copies the data from LoraSerial to DebugSerial which is the computer.

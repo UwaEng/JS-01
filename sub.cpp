@@ -1,4 +1,5 @@
 #include "sub.h"
+#include "configLora.h"
 
 // command process functions: bool F(String dat) -> isvalid
 bool processSetCmd(String);
@@ -20,8 +21,7 @@ void subLoraAction() {
     switch (dat[0]) {
       case 'P': // Ping
         if (dat.length() == 1) {
-          // and no other chars <=> dat == "P"
-          LoraSerial.println(F("CP"));
+          loraPrintln(F("CP"));
         } else {isvalid = false;}
         break;
       case 'C': case 'E': // Copy / Error
@@ -30,25 +30,18 @@ void subLoraAction() {
       case 'F': // Fetch
         // (processFetchCmd not implemented yet)
         isvalid = processFetchCmd(dat);
-        if (isvalid) {
-          LoraSerial.println("C" + dat);
-        }
         break;
       case 'S': // Set
         // too complex, deserves own function
         isvalid = processSetCmd(dat);
-        if (isvalid) {
-          LoraSerial.println("C" + dat);
-        }
       default: // Invalid
-        DebugSerial.println("Received invalid: " + dat);
-        LoraSerial.println("E" + dat);
+        isvalid = false;
         break;
     }
 
     if (!isvalid) {
       // Process invalid
-      LoraSerial.println("E" + dat);
+      loraPrintln("E" + dat);
     }
   }
   return;
@@ -78,6 +71,7 @@ bool processSetCmd(String dat) {
     } if (dat[i] == ',' && corrcnt == 2) {
       corrcnt = 0;
       socnt++;
+      // nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnot impl yet, and the impl design is wrong
     }
   }
   for (int i = 0; i < socnt; i++) {

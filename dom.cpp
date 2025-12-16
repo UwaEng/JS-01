@@ -5,10 +5,11 @@ void domLoraAction() {
     // input from computer
     String dat = DebugSerial.readStringUntil('\n');
 
-    LoraSerial.println(dat);
+    loraPrintln(dat);
   } else if (LoraSerial.available() > 0) {
     // input from bot
     String dat = LoraSerial.readStringUntil('\n');
+
     bool isvalid = true;
 
     switch (dat[0]) {
@@ -16,7 +17,7 @@ void domLoraAction() {
         if (dat.length() == 1) {
           // and no other chars <=> dat == "P"
           DebugSerial.println(dat);
-          LoraSerial.println(F("CP"));
+          loraPrintln(F("CP"));
         } else {isvalid = false;}
         break;
       case 'C': case 'E': // Copy / Error
@@ -29,8 +30,8 @@ void domLoraAction() {
     
     // Process invalid
     if (!isvalid) {
-      DebugSerial.println("Received invalid: " + dat);
-      LoraSerial.println("E" + dat);
+      DebugSerial.println("Got invalid: " + dat);
+      loraPrintln("E" + dat);
     }
   }
   return;

@@ -52,22 +52,15 @@ void setup() {
     DebugSerial.println(F("SUB started"));
   #elif PROGTYPE == DOM
     DebugSerial.println(F("DOM start"));
-    loraSendPing();
   #endif
 }
 
 void loop() {
   #if PROGTYPE == SUB
-    /*
-    if (LoraSerial.available() > 0) {
-      String msg = LoraSerial.readStringUntil('\n');
-      DebugSerial.println(msg);
-    }
-    */
     subLoraAction();
-    delay(10);
+    delay(100);
   #elif PROGTYPE == DOM
     domLoraAction();
-    delay(10);
+    delay(100);
   #endif
 }

@@ -54,4 +54,6 @@ No sensors for now, so Fetch could not be implemented.
 
 `C` rule is advised to be implemented automatically on DOM side.
 
+The protocol strictly regulates `\n` as end of command, don't use `\r\n`, which seems to be the default behavior of Arduino `Serial.println`, manually use `Serial.print(str + '\n')` (cruel lesson).
+
 Note: this is a translated version of [PKUS Uwa team docs on Yuque - Lora Protocol Design](https://pkuschool.yuque.com/vkrd4i/iybowe/utp43g4xchw67197), and might not be up to date.
