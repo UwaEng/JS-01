@@ -1,17 +1,23 @@
 #include "sub.h"
 #include "configLora.h"
 
-// command process functions: bool F(String dat) -> isvalid
+// the max number of SnumOpers in "S" command
+#define MAX_DIGIOPER_LEN 8
+
+// struct to store digitalWrite executed operation
+typedef struct {
+  bool valid;
+  unsigned short pin; // pin number to operate
+  unsigned short val; // value to operate (LOW or HIGH)
+} DigiOper;
+
+// command process functions: bool process(String dat) -> isvalid
 bool processSetCmd(String);
 bool processFetchCmd(String);
 
-// special process functions
-bool processSnumoper(char, char);
+// SnumOper to DigitalOper
+DigiOper SOtoDO(char, char, char);
 
-typedef struct {
-  char snum;
-  char oper;
-} SnumOper;
 
 void subLoraAction() {
   if (LoraSerial.available() > 0) {
@@ -30,10 +36,17 @@ void subLoraAction() {
       case 'F': // Fetch
         // (processFetchCmd not implemented yet)
         isvalid = processFetchCmd(dat);
+        if (isvalid) {
+          loraPrintln("C" + dat);
+        }
         break;
       case 'S': // Set
         // too complex, deserves own function
         isvalid = processSetCmd(dat);
+        if (isvalid) {
+          loraPrintln("C" + dat);
+        }
+        break;
       default: // Invalid
         isvalid = false;
         break;
@@ -49,67 +62,104 @@ void subLoraAction() {
 
 bool processSetCmd(String dat) {
   int len = dat.length();
-  if (len < 3 || len > 25) {
+  if (len < 4 || len > (MAX_DIGIOPER_LEN * 4)) {
     // no room for even one item or more than 8 items in list
     return false;
   }
 
-  if (len == 3) {
-    return processSnumoper(dat[1], dat[2]);
-  }
-
-  // i'd like to process these one by one so i can omit the fricking array,
-  // but the whole point of allowing list in cmd is to process simultaneiously,
-  // but microprocessors can't be that slow, right?
-  // i dunno if this is necessary, but whatever.
-  SnumOper solist[25];
-  int socnt = 0;
-  int corrcnt = 0;
-  for (int i = 1; i < len; i++) {
-    if (isalnum(dat[i]) && (corrcnt == 0 || corrcnt == 1)) {
-      corrcnt++;
-    } if (dat[i] == ',' && corrcnt == 2) {
-      corrcnt = 0;
-      socnt++;
-      // nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnot impl yet, and the impl design is wrong
-    }
-  }
-  for (int i = 0; i < socnt; i++) {
-    bool ok = processSnumoper(solist[i].snum, solist[i].oper);
-    if (!ok) {
+  // single SnumOper
+  if (len == 4) {
+    DigiOper ret = SOtoDO(dat[1], dat[2], dat[3]);
+    if (!ret.valid) {
       return false;
     }
+    digitalWrite(ret.pin, ret.val);
+    return true;
+  }
+
+  if (len % 4 != 0) {
+    // wrong length
+    // note that the last ',' must be omitted so correct len should satisfy (len-1+1) % 4
+    return false;
+  }
+  // multiple SnumOper
+  DigiOper dolist[MAX_DIGIOPER_LEN];
+  unsigned short solen = len / 4;
+  unsigned short docnt = 0;
+  for (int i = 1; i < len; i+=4) {
+    // the last ',' must be omitted
+    if (docnt != solen - 1 && dat[i+3] != ',') {
+      return false;
+    }
+    if (docnt == solen - 1 && dat[i+3] == ',') {
+      return false;
+    }
+
+    DigiOper ret = SOtoDO(dat[i], dat[i+1], dat[i+2]);
+    if (ret.valid) {
+      dolist[docnt] = ret;
+      docnt++;
+    } else {
+      return false;
+    }
+  }
+
+  if (docnt != solen) {
+    return false;
+  }
+
+  // execute multi SnumOper
+  for (int i = 0; i < docnt; i++) {
+    digitalWrite(dolist[i].pin, dolist[i].val);
   }
   return true;
 }
 
 bool processFetchCmd(String dat) {
-  return true;
+  return false;
 }
 
-bool processSnumoper(char snum, char oper) {
-  switch (snum) {
-    case 'm': // motor
-      // I know this doesn't obey the "no more than three layers of nesting" rule,
-      // but whatever, fuck the damn rules, and this is the most elegant solution i can think of
-      switch (oper) {
+DigiOper SOtoDO(char snum0, char snum1, char oper) {
+  DigiOper ret = {false, 0, 0};
+  // process SNum
+  switch (snum0) {
+    case 'm':
+      // motor
+      // this'll break the "dont nest code more than 3 layers" rule but whatever
+      switch (snum1) {
         case '0':
-          digitalWrite(PINMOTOR0, HIGH);
+          ret.pin = 6;
           break;
         case '1':
-          digitalWrite(PINMOTOR1, HIGH);
+          ret.pin = 7;
           break;
         case '2':
-          digitalWrite(PINMOTOR2, HIGH);
+          ret.pin = 8;
           break;
         case '3':
-          digitalWrite(PINMOTOR3, HIGH);
+          ret.pin = 9;
           break;
         default:
-          return false;
+          ret.valid = false;
+          break;
       }
       break;
     default:
-      return false;
+      ret.valid = false;
+      break;
   }
+  // process val
+  switch (oper) {
+    case '0':
+      ret.val = LOW;
+      break;
+    case '1':
+      ret.val = HIGH;
+      break;
+    default:
+      ret.valid = false;
+      break;
+  }
+  ret.valid = true;
+  return ret;
 }

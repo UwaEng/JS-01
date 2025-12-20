@@ -115,6 +115,7 @@ void loraPrintln(String dat) {
   // fuck you arduino, fuck you bill gates for using CRLF and ruining the documents
   // so dont use println for my protocol, add \n manually.
   LoraSerial.print(dat + '\n');
+  delay(100);
 }
 
 void loraConfigMode() {
