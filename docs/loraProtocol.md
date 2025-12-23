@@ -39,7 +39,7 @@ Take motors for example, might use `0` and `1` for "off" and "on". The character
 
 Split by `,`, used to process simultaneous operations (e.g. left and right motors). Advised to first decode as a list of actual operations and execute one by one.
 
-Passing in a list larger than 4 terms is not recommended, simultaneous operations is not promised in this case.
+Notice that the last `,` must be omitted, e.g. `Sf00,f01,f02,\n` is invalid and should be written as `Sf00,f01,f02\n`.
 
 The actual implementation is allowed to handle command as invalid command if the SNum+Oper list has more than 8 items (i.e. command length is greater than $1 + 3 \times 8 = 25$).
 
@@ -47,7 +47,6 @@ The actual implementation is allowed to handle command as invalid command if the
 
 Never, ever, even try to implement async communication, won't want your strings messed up, don't use your hair and stability to exchange for speed.
 
-接收到Error时不建议自动重发，可能会出事。
 When receiving an Error, it's not advised to resend command automatically, might result in issues.
 
 No sensors for now, so Fetch could not be implemented.
