@@ -35,6 +35,10 @@ void setup() {
     pinMode(PINMOTOR1, OUTPUT);
     pinMode(PINMOTOR2, OUTPUT);
     pinMode(PINMOTOR3, OUTPUT);
+    digitalWrite(PINMOTOR0, LOW);
+    digitalWrite(PINMOTOR1, LOW);
+    digitalWrite(PINMOTOR2, LOW);
+    digitalWrite(PINMOTOR3, LOW);
   #elif PROGTYPE == DOM
     // nothing for now
   #endif

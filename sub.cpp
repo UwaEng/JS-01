@@ -121,45 +121,59 @@ bool processFetchCmd(String dat) {
 
 DigiOper SOtoDO(char snum0, char snum1, char oper) {
   DigiOper ret = {false, 0, 0};
+  bool snum0valid = false;
+  bool snum1valid = false;
+  bool opervalid = false;
   // process SNum
   switch (snum0) {
     case 'm':
+      snum0valid = true;
       // motor
       // this'll break the "dont nest code more than 3 layers" rule but whatever
       switch (snum1) {
         case '0':
           ret.pin = 6;
+          snum1valid = true;
           break;
         case '1':
           ret.pin = 7;
+          snum1valid = true;
           break;
         case '2':
           ret.pin = 8;
+          snum1valid = true;
           break;
         case '3':
           ret.pin = 9;
+          snum1valid = true;
           break;
         default:
-          ret.valid = false;
+          snum1valid = false;
           break;
       }
       break;
     default:
-      ret.valid = false;
+      snum0valid = false;
       break;
   }
   // process val
   switch (oper) {
     case '0':
       ret.val = LOW;
+      opervalid = true;
       break;
     case '1':
       ret.val = HIGH;
+      opervalid = true;
       break;
     default:
-      ret.valid = false;
+      opervalid = false;
       break;
   }
-  ret.valid = true;
+  if (snum0valid && snum1valid && opervalid) {
+    ret.valid = true;
+  } else {
+    ret.valid = false;
+  }
   return ret;
 }
