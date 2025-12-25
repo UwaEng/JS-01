@@ -54,8 +54,6 @@ All code here is oriented for A39C-T400A22D1a lora module
 #elif PROGTYPE == DOM
   #define LORA_LOCADDR 26
   #define LORA_TARGADDR 0 // unused in fix point mode
-#else
-  #error PROGTYPE must be 0 or 1
 #endif
 
 void loraConfig();

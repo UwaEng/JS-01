@@ -1,5 +1,5 @@
 // Change PROGTYPE macro to define which type is this program
-// 0 for sub (bot,recieve) type, 1 for dom (control,send) type
+// 0 for sub (bot,receive) type, 1 for dom (control,send) type
 #define SUB 0
 #define DOM 1
 #define PROGTYPE SUB
@@ -11,7 +11,7 @@
 #elif PROGTYPE == DOM
   #include "dom.h"
 #else
-  #error PROGTYPE must be 0 or 1
+  #error PROGTYPE must be 0 or 1 (SUB or DOM)
 #endif
 
 extern SoftwareSerial LoraSerial;
@@ -55,7 +55,7 @@ void setup() {
   #if PROGTYPE == SUB
     DebugSerial.println(F("SUB started"));
   #elif PROGTYPE == DOM
-    DebugSerial.println(F("DOM start"));
+    DebugSerial.println(F("DOM started"));
   #endif
 }
 

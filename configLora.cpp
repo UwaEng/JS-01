@@ -102,14 +102,10 @@ void loraCheckReturn(int corrlenn, byte *corrbuf) {
 }
 
 void loraPrintln(String dat) {
-  #if PROGTYPE == SUB
-    LoraSerial.write(25);
-    LoraSerial.write(25);
-  #elif PROGTYPE == DOM
-    LoraSerial.write(25);
-    LoraSerial.write(26);
-  #endif
-  LoraSerial.write(20);
+  // and don't ask me why sending to LOCADDR results in sending to other end
+  LoraSerial.write(LORA_LOCGROUP);
+  LoraSerial.write(LORA_LOCADDR);
+  LoraSerial.write(LORA_CHANNEL);
   // fucking arduino builtin println give you \r\n, cuz of course, who doesn't use windows nowadays
   // a mystery char shows up and i fucking debugged for an hour, and finally found \r
   // fuck you arduino, fuck you bill gates for using CRLF and ruining the documents
