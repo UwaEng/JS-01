@@ -2,7 +2,7 @@
 // 0 for sub (bot,receive) type, 1 for dom (control,send) type
 #define SUB 0
 #define DOM 1
-#define PROGTYPE SUB
+#define PROGTYPE DOM
 
 #include "configLora.h"
 

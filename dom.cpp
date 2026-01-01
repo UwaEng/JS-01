@@ -3,10 +3,9 @@
 void domLoraAction() {
   if (DebugSerial.available() > 0) {
     // input from computer
-	// have to use readStringUntil, will receive scrambled text otherwise (via reading char by char).
-	// dunno the reason, probs are the chars didn't align
+    // have to use readStringUntil, will receive scrambled text otherwise (via reading char by char).
+    // dunno the reason, probs are the chars didn't align
     String dat = DebugSerial.readStringUntil('\n');
-
     loraPrintln(dat);
   } else if (LoraSerial.available() > 0) {
     // input from bot
@@ -32,7 +31,7 @@ void domLoraAction() {
     
     // Process invalid
     if (!isvalid) {
-      DebugSerial.println("Got invalid: " + dat);
+      DebugSerial.println("invalid: " + dat);
       loraPrintln("E" + dat);
     }
   }

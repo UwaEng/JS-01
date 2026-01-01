@@ -1,4 +1,5 @@
 #include "configLora.h"
+#include "lorapins.h"
 
 void loraCheckReturn(int, byte*);
 void loraBufClear();
@@ -38,7 +39,8 @@ void loraConfig() {
     0x00,0x00,0x00,0x00,0x17,0x02 //0x1C to 0x21, related to relay mode
   };
   LoraSerial.write(buf, 61);
-  DebugSerial.print(F("INFO: sending config cmd\n\tres: "));
+  DebugSerial.println(F("INFO: sending config cmd"));
+  DebugSerial.print(F("\tres: "));
 
   delay(100);
 
@@ -51,7 +53,8 @@ void loraConfig() {
 void loraTryHandshake() {
   byte handshakemsg[] = {0, 0, 1};
   LoraSerial.write(handshakemsg, 3);
-  DebugSerial.print(F("INFO: sending handshake, note that the program will wait forever\n\tres: "));
+  DebugSerial.println(F("INFO: sending handshake, note that the program will wait forever"));
+  DebugSerial.print(F("\tres: "));
 
   delay(100);
 
@@ -63,7 +66,8 @@ void loraTryHandshake() {
 void loraReset() {
   byte resetmsg[] = {0x80, 0x23, 0x01};
   LoraSerial.write(resetmsg, 3);
-  DebugSerial.print(F("INFO: sending reset cmd\n\tres: "));
+  DebugSerial.println(F("INFO: sending reset cmd"));
+  DebugSerial.print(F("\tres: "));
   delay(140);
 
   const byte corrbuf[] = {13, 10, 79, 75, 13, 10};
