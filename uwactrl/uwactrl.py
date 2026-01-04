@@ -257,7 +257,7 @@ while True:
                         target=serial_read_thread, daemon=True
                     )
                     serial_thread.start()
-        case "Return:36":
+        case "Return:36" | "\r" | "\n":
             if window.find_element_with_focus().Key == "-SENDCMD-":
                 # send cmd
                 text = values["-SENDCMD-"]

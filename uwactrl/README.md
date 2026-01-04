@@ -21,8 +21,6 @@ It's a simple single-file structure, just run with `python uwactrl.py` or whatev
 
 Needs extra dependency:
 
-- `cx_Freeze`
+- `PyInstaller`
 
-Running `python setup.py build` should be ok.
-
-(Note: if you wanna use `PyInstaller`, it's probably fine, use `pyinstaller uwactrl.py -Fw`)
+Run `pyinstaller uwactrl.py -Fw` (`-F` for single-file, `-w` for windowed i.e. hide cmd prompt).
