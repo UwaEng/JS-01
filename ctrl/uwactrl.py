@@ -25,6 +25,16 @@ def serial_read_thread() -> None:
     sleep(0.05)
 
 
+@dataclass
+class MonColors:
+    bg = "black"
+    other = "white"
+    error = "red"
+    copy = "green"
+    manualsent = "blue"
+    kbdsent = "grey"
+
+
 # defines for protocol
 """
 To make modifications easier, define numbers (SNums) for set command here
@@ -37,10 +47,28 @@ mot:
 
 @dataclass
 class Snums:
-    motLU: str = "2"
-    motRU: str = "1"
-    motLD: str = "3"
-    motRD: str = "0"
+    # motors
+    motLU: str = "m2"
+    motRU: str = "m1"
+    motLD: str = "m3"
+    motRD: str = "m0"
+
+
+def interpret_kbdctrl(keypress: str) -> typing.Optional[str]:
+    keymap = {
+        # motors (RU, RD, LU, LD)
+        "q": (1, 1, 0, 1),
+        "w": (1, 1, 1, 1),
+        "e": (0, 1, 1, 1),
+        "a": (1, 1, 0, 0),
+        "s": (0, 0, 0, 0),
+        "d": (0, 0, 1, 1),
+    }
+    opers = keymap.get(keypress)
+    if opers:
+        return f"S{Snums.motRU}{opers[0]},{Snums.motRD}{opers[1]},{Snums.motLU}{opers[2]},{Snums.motLD}{opers[3]}"
+    else:
+        return None
 
 
 # ui settings
@@ -71,8 +99,18 @@ serial_setup_frame = sg.Frame(
             ),
         ],
         [
-            sg.Button("Refresh", font=UIFONT, key="-REFRESHPORTS-"),
-            sg.Button("Open", font=UIFONT, key="-TOGGLESERIAL-"),
+            sg.Button(
+                "Refresh",
+                font=UIFONT,
+                tooltip="refresh ports list",
+                key="-REFRESHPORTS-",
+            ),
+            sg.Button(
+                "Open",
+                font=UIFONT,
+                tooltip="open current port as serial",
+                key="-TOGGLESERIAL-",
+            ),
         ],
     ],
 )
@@ -86,7 +124,8 @@ monitor_frame = sg.Frame(
                 font=MONOFONT,
                 disabled=True,
                 no_scrollbar=False,
-                size=(30, 20),
+                background_color=MonColors.bg,
+                size=(35, 20),
                 expand_x=True,
                 key="-MONITORDISPLAY-",
             )
@@ -96,6 +135,7 @@ monitor_frame = sg.Frame(
                 font=MONOFONT,
                 size=(30, 1),
                 expand_x=True,
+                tooltip="send commands manually",
                 key="-SENDCMD-",
             ),
         ],
@@ -103,6 +143,7 @@ monitor_frame = sg.Frame(
             sg.Button(
                 "Clear",
                 font=UIFONT,
+                tooltip="clear monitor",
                 key="-CLEARMONITOR-",
             ),
         ],
@@ -118,6 +159,7 @@ controller_frame = sg.Frame(
                 font=UIFONT,
                 default=False,
                 enable_events=True,
+                tooltip="enable kbdctrl",
                 key="-ENABLEKBDCTRL-",
             )
         ],
@@ -126,6 +168,8 @@ controller_frame = sg.Frame(
                 font=UIFONT,
                 size=(15, 1),
                 expand_x=True,
+                enable_events=True,
+                tooltip="press kbdctrl keys here",
                 key="-KBDCTRL-",
             )
         ],
@@ -181,7 +225,8 @@ while True:
                     # success
                     window["-TOGGLESERIAL-"].update("Open")
                     lora_serial = None
-                    serial_thread.join(timeout=1)
+                    if serial_thread and serial_thread.is_alive():
+                        serial_thread.join(timeout=1)
                     serial_thread = None
             else:
                 # is closed
@@ -206,6 +251,8 @@ while True:
                 if lora_serial and lora_serial.is_open:
                     # success
                     window["-TOGGLESERIAL-"].update("Close")
+                    if serial_thread and serial_thread.is_alive():
+                        serial_thread.join(timeout=1)
                     serial_thread = threading.Thread(
                         target=serial_read_thread, daemon=True
                     )
@@ -221,7 +268,9 @@ while True:
                     except Exception as e:
                         mypopup_err(f"Send command fail: {e}")
                         continue
-                    window["-MONITORDISPLAY-"].print("Sent: " + dat, end="")
+                    window["-MONITORDISPLAY-"].print(
+                        "Sent: " + dat, colors=MonColors.manualsent, end=""
+                    )
                     window["-SENDCMD-"].update("")
                 else:
                     mypopup_err("Send command fail: port not selected or not open")
@@ -229,38 +278,27 @@ while True:
         case "-CLEARMONITOR-":
             window["-MONITORDISPLAY-"].update("")
         case "-READTHRD-RECEIVE-":
-            window["-MONITORDISPLAY-"].print(values[event], end="")
+            rec = values["-READTHRD-RECEIVE-"]
+            tcolor = MonColors.other
+            match rec[0]:
+                case "E":
+                    tcolor = MonColors.error
+                case "C":
+                    tcolor = MonColors.copy
+            window["-MONITORDISPLAY-"].print(rec, colors=tcolor, end="")
         case "-ENABLEKBDCTRL-":
             enable_kbdctrl = values["-ENABLEKBDCTRL-"]
-        case "q:24" | "w:25" | "e:26" | "a:38" | "s:39" | "d:40":
+        case "-KBDCTRL-":
             # yeah i know this code is shitty but whatever
-            if enable_kbdctrl and window.find_element_with_focus().Key == "-KBDCTRL-":
+            if enable_kbdctrl:
                 # keyboard control
                 keypress = values["-KBDCTRL-"]
-                cmd = None
-                match keypress:
-                    case "q":
-                        # left up
-                        cmd = f"Sm{Snums.motRU}1,m{Snums.motRD}1,m{Snums.motLU}0,m{Snums.motLD}1"
-                    case "w":
-                        # forward
-                        cmd = f"Sm{Snums.motRU}1,m{Snums.motRD}1,m{Snums.motLU}1,m{Snums.motLD}1"
-                    case "e":
-                        # right up
-                        cmd = f"Sm{Snums.motRU}0,m{Snums.motRD}1,m{Snums.motLU}1,m{Snums.motLD}1"
-                    case "a":
-                        # left
-                        cmd = f"Sm{Snums.motRU}1,m{Snums.motRD}1,m{Snums.motLU}0,m{Snums.motLD}0"
-                    case "s":
-                        # stop
-                        cmd = f"Sm{Snums.motRU}0,m{Snums.motRD}0,m{Snums.motLU}0,m{Snums.motLD}0"
-                    case "d":
-                        # right
-                        cmd = f"Sm{Snums.motRU}0,m{Snums.motRD}0,m{Snums.motLU}1,m{Snums.motLD}1"
+                cmd = interpret_kbdctrl(keypress)
                 if not cmd:
                     mypopup_err(
                         f"Kbdctrl fail: key press {keypress} cannot be interpreted"
                     )
+                    window["-KBDCTRL-"].update("")
                     continue
                 # send
                 if lora_serial and lora_serial.is_open:
@@ -268,12 +306,20 @@ while True:
                         lora_serial.write(bytes(cmd + "\n", "ascii"))
                     except Exception as e:
                         mypopup_err(f"Kbdctrl fail: {e}")
+                        window["-KBDCTRL-"].update("")
                         continue
-                    window["-MONITORDISPLAY-"].print("Kbdctrl sent: " + cmd, end="")
+                    window["-MONITORDISPLAY-"].print(
+                        "Kbdctrl sent: " + cmd, colors=MonColors.kbdsent
+                    )
                     window["-SENDCMD-"].update("")
                 else:
                     mypopup_err("Kbdctrl fail: Port not selected or not open")
+                    window["-KBDCTRL-"].update("")
                     continue
+            else:
+                mypopup_err("Kbdctrl fail: Kbdctrl not enabled")
+                window["-KBDCTRL-"].update("")
+                continue
             window["-KBDCTRL-"].update("")
 
 # cleanup
