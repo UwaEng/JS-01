@@ -48,9 +48,9 @@ mot:
 @dataclass
 class Snums:
     # motors
-    motLU: str = "m2"
+    motLU: str = "m3"
     motRU: str = "m1"
-    motLD: str = "m3"
+    motLD: str = "m2"
     motRD: str = "m0"
 
 
