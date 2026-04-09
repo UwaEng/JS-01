@@ -1,6 +1,10 @@
 #include "dom.h"
 
-void domLoraAction() {
+void domInit() {
+  return;
+}
+
+void domLoop() {
   if (DebugSerial.available() > 0) {
     // input from computer
     // have to use readStringUntil, will receive scrambled text otherwise (via reading char by char).
@@ -14,21 +18,24 @@ void domLoraAction() {
     bool isvalid = true;
 
     switch (dat[0]) {
-      case 'P': // Ping
+      case 'P':  // Ping
         if (dat.length() == 1) {
           // and no other chars <=> dat == "P"
           DebugSerial.println(dat);
           loraPrintln(F("CP"));
-        } else {isvalid = false;}
+        } else {
+          isvalid = false;
+        }
         break;
-      case 'C': case 'E': // Copy / Error
+      case 'C':
+      case 'E':  // Copy / Error
         DebugSerial.println(dat);
         break;
-      default: // Unknown
+      default:  // Unknown
         isvalid = false;
         break;
     }
-    
+
     // Process invalid
     if (!isvalid) {
       DebugSerial.println("invalid: " + dat);

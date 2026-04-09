@@ -1,7 +1,7 @@
 #include "configLora.h"
 #include "lorapins.h"
 
-void loraCheckReturn(int, byte*);
+void loraCheckReturn(int, byte *);
 void loraBufClear();
 void loraBufClearPrintChar();
 void critErrorAct();
@@ -18,25 +18,25 @@ void loraConfig() {
   // but yeah, run time efficiency is no.1 in embedded systems
   // goddamn lora api, how much do you need to preserve?
   const byte buf[] = {
-    0x80, 0x04, 0x1E, //cmd, 0x80 write local success, return if error
-    LORA_BAUDRATE,    //0x04
-    LORA_SERIALARGS,  //0x05
-    LORA_TRANSARGS,   //0x06
-    LORA_WORKMODE,    //0x07
-    0x05,0x03,0xE8,   //0x08 to 0x09, preserved
-    LORA_MAINORFOLLOW,//0x0A
-    80, 75, 85, 83, 85, 119, 97, 98, 111, 116, 83, 117, 88, 89, 73, 79, // AES key
-    0x7C,0x7C,0x7C,0x7C,0x7C,0x05, //0x0C to 0x0D, preserved
-    LORA_PACKSIZE,    //0x0E
-    0x00,0x23,0x00,0x00,0x00,0x3C,0x3C, //0x0F to 0x13, preserved
-    LORA_SLEEPTIME,   //0x14
-    0x0A,0x19,        //0x15 to 0x16, preserved
-    0x00, 0x80,       //0x17, default, which is enable wireless wake code
-    LORA_LOCGROUP,    //0x18
-    LORA_LOCADDR,     //0x19
-    LORA_TARGGROUP,   //0x1A
-    LORA_TARGADDR,    //0x1B
-    0x00,0x00,0x00,0x00,0x17,0x02 //0x1C to 0x21, related to relay mode
+    0x80, 0x04, 0x1E,                                                    //cmd, 0x80 write local success, return if error
+    LORA_BAUDRATE,                                                       //0x04
+    LORA_SERIALARGS,                                                     //0x05
+    LORA_TRANSARGS,                                                      //0x06
+    LORA_WORKMODE,                                                       //0x07
+    0x05, 0x03, 0xE8,                                                    //0x08 to 0x09, preserved
+    LORA_MAINORFOLLOW,                                                   //0x0A
+    80, 75, 85, 83, 85, 119, 97, 98, 111, 116, 83, 117, 88, 89, 73, 79,  // AES key, set to anything you like
+    0x7C, 0x7C, 0x7C, 0x7C, 0x7C, 0x05,                                  //0x0C to 0x0D, preserved
+    LORA_PACKSIZE,                                                       //0x0E
+    0x00, 0x23, 0x00, 0x00, 0x00, 0x3C, 0x3C,                            //0x0F to 0x13, preserved
+    LORA_SLEEPTIME,                                                      //0x14
+    0x0A, 0x19,                                                          //0x15 to 0x16, preserved
+    0x00, 0x80,                                                          //0x17, default, which is enable wireless wake code
+    LORA_LOCGROUP,                                                       //0x18
+    LORA_LOCADDR,                                                        //0x19
+    LORA_TARGGROUP,                                                      //0x1A
+    LORA_TARGADDR,                                                       //0x1B
+    0x00, 0x00, 0x00, 0x00, 0x17, 0x02                                   //0x1C to 0x21, related to relay mode
   };
   LoraSerial.write(buf, 61);
   DebugSerial.println(F("INFO: sending config cmd"));
@@ -44,14 +44,14 @@ void loraConfig() {
 
   delay(100);
 
-  const byte corrbuf[] = {0x80, 0x04, 0x1E};
+  const byte corrbuf[] = { 0x80, 0x04, 0x1E };
   loraCheckReturn(3, corrbuf);
   DebugSerial.println();
   DebugSerial.println(F("INFO: lora config success"));
 }
 
 void loraTryHandshake() {
-  byte handshakemsg[] = {0, 0, 1};
+  byte handshakemsg[] = { 0, 0, 1 };
   LoraSerial.write(handshakemsg, 3);
   DebugSerial.println(F("INFO: sending handshake, note that the program will wait forever"));
   DebugSerial.print(F("\tres: "));
@@ -64,13 +64,13 @@ void loraTryHandshake() {
 }
 
 void loraReset() {
-  byte resetmsg[] = {0x80, 0x23, 0x01};
+  byte resetmsg[] = { 0x80, 0x23, 0x01 };
   LoraSerial.write(resetmsg, 3);
   DebugSerial.println(F("INFO: sending reset cmd"));
   DebugSerial.print(F("\tres: "));
   delay(140);
 
-  const byte corrbuf[] = {13, 10, 79, 75, 13, 10};
+  const byte corrbuf[] = { 13, 10, 79, 75, 13, 10 };
   loraCheckReturn(6, corrbuf);
 
   DebugSerial.println();

@@ -12,4 +12,5 @@ My idea is to further process the data on the computer with high level programmi
 You can also try to connect buttons to the DOM Arduino, and write your own program, which acts as a controller without the computer.
 */
 
-void domLoraAction();
+void domInit();
+void domLoop();

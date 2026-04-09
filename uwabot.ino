@@ -2,16 +2,16 @@
 // 0 for sub (bot,receive) type, 1 for dom (control,send) type
 #define SUB 0
 #define DOM 1
-#define PROGTYPE DOM
+#define PROGTYPE SUB
 
 #include "configLora.h"
 
 #if PROGTYPE == SUB
-  #include "sub.h"
+#include "sub.h"
 #elif PROGTYPE == DOM
-  #include "dom.h"
+#include "dom.h"
 #else
-  #error PROGTYPE must be 0 or 1 (SUB or DOM)
+#error PROGTYPE must be 0 or 1 (SUB or DOM)
 #endif
 
 extern SoftwareSerial LoraSerial;
@@ -29,19 +29,12 @@ void setup() {
 
   DebugSerial.println();
 
-  // Init Special Pins
-  #if PROGTYPE == SUB
-    pinMode(PINMOTOR0, OUTPUT);
-    pinMode(PINMOTOR1, OUTPUT);
-    pinMode(PINMOTOR2, OUTPUT);
-    pinMode(PINMOTOR3, OUTPUT);
-    digitalWrite(PINMOTOR0, LOW);
-    digitalWrite(PINMOTOR1, LOW);
-    digitalWrite(PINMOTOR2, LOW);
-    digitalWrite(PINMOTOR3, LOW);
-  #elif PROGTYPE == DOM
-    // nothing for now
-  #endif
+// Init
+#if PROGTYPE == SUB
+  subInit();
+#elif PROGTYPE == DOM
+  domInit();
+#endif
 
 
   loraConfig();
@@ -52,19 +45,19 @@ void setup() {
   // Note: F() macro stores the string in the program instead of in RAM, which saves up the valuable memory in Arduino
   // All constant strings in this program will be used this way
   DebugSerial.println(F("INFO: Lora module setup complete, entered work mode"));
-  #if PROGTYPE == SUB
-    DebugSerial.println(F("SUB started"));
-  #elif PROGTYPE == DOM
-    DebugSerial.println(F("DOM started"));
-  #endif
+#if PROGTYPE == SUB
+  DebugSerial.println(F("SUB started"));
+#elif PROGTYPE == DOM
+  DebugSerial.println(F("DOM started"));
+#endif
 }
 
 void loop() {
-  #if PROGTYPE == SUB
-    subLoraAction();
-    delay(100);
-  #elif PROGTYPE == DOM
-    domLoraAction();
-    delay(100);
-  #endif
+#if PROGTYPE == SUB
+  subLoop();
+  delay(100);  // maybe try to decrease the delay?
+#elif PROGTYPE == DOM
+  domLoop();
+  delay(100);
+#endif
 }
