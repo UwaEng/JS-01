@@ -36,7 +36,6 @@ void setup() {
   domInit();
 #endif
 
-
   loraConfig();
 
   loraWorkMode();

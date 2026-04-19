@@ -1,18 +1,26 @@
+#include "configLora.h"
+#include "lorapins.h"
 #include <Arduino.h>
 #include <Servo.h>
-#include "lorapins.h"
-#include "configLora.h"
 
 // Pin defs for SUB
 // Modules
-// Motors (pin to relay)
-#define PINMOTOR0 6
-#define PINMOTOR1 7
-#define PINMOTOR2 8
-#define PINMOTOR3 9
+// Motors (pin to l298n)
+// 推进
+#define PINMOTOR_PROPEL_EN 5
+#define PINMOTOR_PROPEL_IN1 A0
+#define PINMOTOR_PROPEL_IN2 A1
+// 沉浮
+#define PINMOTOR_FLOAT_EN 6
+#define PINMOTOR_FLOAT_IN1 7
+#define PINMOTOR_FLOAT_IN2 8
+// 垂尾
+#define PINMOTOR_FIN_EN 11
+#define PINMOTOR_FIN_IN1 9
+#define PINMOTOR_FIN_IN2 10
 // Servos
-#define PINSERVO0 10
-#define PINSERVO1 11
+#define PINSERVO_ARMGRAB A2
+#define PINSERVO_ARMMOVE A3
 
 void subInit();
 void subLoop();
