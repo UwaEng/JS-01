@@ -10,6 +10,7 @@ void domLoop() {
     // have to use readStringUntil, will receive scrambled text otherwise (via reading char by char).
     // dunno the reason, probs are the chars didn't align
     String dat = DebugSerial.readStringUntil('\n');
+    dat.trim();
     loraPrintln(dat);
   } else if (LoraSerial.available() > 0) {
     // input from bot

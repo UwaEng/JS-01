@@ -202,7 +202,7 @@ bool parseSO(String so, Oper *ret) {
 }
 
 bool execOper(Oper oper) {
-  DebugSerial.println("INFO: executing oper: type: " + String(oper.type) + ", num: " + String(oper.num) + ", val: " + String(oper.val));
+  DebugSerial.println("INFO: executing oper: type: " + String(oper.type) + ", num: " + char(oper.num) + ", val: " + String(oper.val));
   unsigned char pinen = 0, pinin1 = 0, pinin2 = 0;
   if (oper.type == MOTOR || oper.type == MOTORSPEED) {
     switch (oper.num) {
@@ -227,41 +227,52 @@ bool execOper(Oper oper) {
   }
   switch (oper.type) {
     case MOTOR:
-      unsigned char in1 = LOW, in2 = LOW;
-      switch (oper.val) {
-        case 0:
-          in1 = LOW;
-          in2 = LOW;
-          break;
-        case 1:
-          in1 = HIGH;
-          in2 = LOW;
-          break;
-        case 2:
-          in1 = LOW;
-          in2 = HIGH;
-          break;
-        default:
-          return false;
+      {
+        unsigned char in1 = LOW, in2 = LOW;
+        switch (oper.val) {
+          case 0:
+            in1 = LOW;
+            in2 = LOW;
+            break;
+          case 1:
+            in1 = HIGH;
+            in2 = LOW;
+            break;
+          case 2:
+            in1 = LOW;
+            in2 = HIGH;
+            break;
+          default:
+            return false;
+        }
+        digitalWrite(pinin1, in1);
+        DebugSerial.println("INFO: digitalWrite " + String(pinin1) + ", " + String(in1));
+        digitalWrite(pinin2, in2);
+        DebugSerial.println("INFO: digitalWrite " + String(pinin2) + ", " + String(in2));
+        break;
       }
-      digitalWrite(pinin1, in1);
-      digitalWrite(pinin2, in2);
-      break;
     case MOTORSPEED:
-      analogWrite(pinen, oper.val);
-      break;
-    case SERVO:
-      switch (oper.num) {
-        case 'g':
-          servo_armgrab.write(oper.val);
-          break;
-        case 'm':
-          servo_armmove.write(oper.val);
-          break;
-        default:
-          return false;
+      {
+        analogWrite(pinen, oper.val);
+        DebugSerial.println("INFO: analogWrite " + String(pinen) + ", " + String(oper.val));
+        break;
       }
-      break;
+    case SERVO:
+      {
+        switch (oper.num) {
+          case 'g':
+            servo_armgrab.write(oper.val);
+            DebugSerial.println("INFO: servo_armgrab.write " + String(oper.val));
+            break;
+          case 'm':
+            servo_armmove.write(oper.val);
+            DebugSerial.println("INFO: servo_armmove.write" + String(oper.val));
+            break;
+          default:
+            return false;
+        }
+        break;
+      }
     default:
       return false;
   }
