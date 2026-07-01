@@ -2,6 +2,8 @@
 
 A simple GUI for controlling the bot, basically a serial monitor with extra features (e.g. keyboard control, which makes controlling the bot movements like a game).
 
+Considering developing into a general use project.
+
 ## Dependencies
 
 Environment:
