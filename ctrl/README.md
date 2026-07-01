@@ -15,7 +15,7 @@ Libs (via pip):
 
 ## Usage
 
-It's a simple single-file structure, just run with `python main.py` or whatever.
+It's a simple single-file structure, just run with `python uwactrl.py` or whatever.
 
 ## Packaging
 
@@ -23,4 +23,4 @@ Needs extra dependency:
 
 - `PyInstaller`
 
-Run `pyinstaller main.py -Fw` (`-F` for single-file, `-w` for windowed i.e. hide cmd prompt).
+Run `pyinstaller uwactrl.py -Fw` (`-F` for single-file, `-w` for windowed i.e. hide cmd prompt).
