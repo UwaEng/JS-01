@@ -1,16 +1,12 @@
-# Uwabot
+# JS-01
 
 ## Intro
 
-Well, short for _Underwater Bot_, stores code for school project.  
-For the underwater team of _Affiliated High School of Peking University (BDFZ)_.
+Code for the UwaEng **JS-01** project.
 
-<del>There's no official English name for the team as far as I know, so I just made this name up.</del>
+Well, not to be confused with _JavaScript_, JS actually stands for _Competition_, since it is built for a competition.
 
-## Intro
-
-Well, short for _Underwater Bot_, stores code for school project.  
-For the underwater team of _Affiliated High School of Peking University (BDFZ)_.
+This is actually the original `SuXYIO/Uwabot` repo that serves as the main repo for the team, some comments in the code might still be unchanged.
 
 ## Roadmap
 
@@ -25,6 +21,4 @@ For the underwater team of _Affiliated High School of Peking University (BDFZ)_.
 
 ## References
 
-Some code in here might reference (and even adopt) results and code in the [PKUS Uwa team docs on Yuque](https://pkuschool.yuque.com/vkrd4i/iybowe), outsiders probably could not read stuff in there though.
-
-And [here](http://www.ashining.com.cn/data/a39c_t400a22d1a.zip) is the link to docs for Lora module the team bought.
+Some code in here might reference (and even adopt) results and code in the [team docs on Yuque](https://pkuschool.yuque.com/vkrd4i/iybowe), outsiders probably could not read stuff in there though.
