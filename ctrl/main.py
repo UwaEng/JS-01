@@ -1,67 +1,89 @@
+from dataclasses import dataclass
 import serial
 from serial.tools import list_ports
 import FreeSimpleGUI as sg
 import typing
 from time import sleep
 import threading
-from dataclasses import dataclass
+
+# debug mode, adds a loop serial for debugging
+DEBUGMODE = False
 
 # functions
 
 
 def get_ports() -> typing.List[str]:
     ports = list_ports.comports()
-    return [p.device for p in ports]
+    portdevs = [p.device for p in ports]
+    if DEBUGMODE:
+        portdevs.append("loop://")
+    return portdevs
+
+
+thread_stop: bool = False
 
 
 def serial_read_thread() -> None:
     while lora_serial:
+        if thread_stop:
+            return
         try:
             if lora_serial.in_waiting > 0:
                 dat = lora_serial.readline().decode("ascii", errors="replace").strip()
                 window.write_event_value("-READTHRD-RECEIVE-", dat + "\n")
         except Exception as e:
             window.write_event_value("-READTHRD-ERROR-", e)
-    sleep(0.05)
+            return
+        sleep(0.01)
 
 
-@dataclass
-class MonColors:
-    bg = "black"
-    other = "white"
-    error = "red"
-    copy = "green"
-    manualsent = "blue"
-    kbdsent = "grey"
+MonColors = {
+    "bg": "black",
+    "other": "white",
+    "error": "red",
+    "copy": "green",
+    "manualsent": "blue",
+    "kbdsent": "grey",
+}
 
 
 # defines for protocol
 
-keymap: dict[str, str] = {
-    # utils
-    "p": "P",  # ping
-    "q": "Smp0,mf0,ml0",  # emergency stop
-    # motors
+
+@dataclass
+class mapitem:
+    cmd: str
+    desc: str
+
+
+keymap: dict[str, mapitem] = {
+    # Utils
+    "p": mapitem("P", "Ping"),
+    "q": mapitem("Smp0,mf0,ml0", "急停"),
+    # Motors
     # TODO: test motor direction
     # propel
-    "w": "Smp1,vp255",  # forward
-    "x": "Smp2,vp255",  # backward
-    "s": "Smp0",  # stop
+    "w": mapitem("Smp1,vp255", "前进"),
+    "x": mapitem("Smp2,vp255", "后退"),
+    "s": mapitem("Smp0", "停止推进"),
     # fin
-    "a": "Smf2,vf255",  # left
-    "d": "Smf1,vf255",  # right
-    "e": "Smf0",  # stop
+    "a": mapitem("Smf2,vf255", "左转"),
+    "d": mapitem("Smf1,vf255", "右转"),
+    "e": mapitem("Smf0", "停止转向"),
     # float
-    "j": "Sml1,vl255",  # float
-    "k": "Sml2,vl255",  # sink
-    "l": "Sml0",  # stop
+    "k": mapitem("Sml1,vl255", "上浮"),
+    "j": mapitem("Sml2,vl255", "下沉"),
+    "l": mapitem("Sml0", "停止沉浮"),
+    # Servos
+    "i": mapitem("Ssg0", "抓取"),
+    "o": mapitem("Ssg90", "释放"),
 }
 
 
 def interpret_kbdctrl(keypress: str) -> typing.Optional[str]:
     opers = keymap.get(keypress)
     if opers:
-        return opers
+        return opers.cmd
     else:
         return None
 
@@ -69,9 +91,9 @@ def interpret_kbdctrl(keypress: str) -> typing.Optional[str]:
 # ui settings
 
 THEME = "SystemDefaultForReal"
-UIFONT = ("Arial", 12)
-UIFONTSMALL = ("Arial", 11)
-MONOFONT = ("monospace", 13)
+UIFONT = ("system-ui", 12)
+UIFONTSMALL = ("system-ui", 11)
+MONOFONT = ("monospace", 12)
 MONOFONTSMALL = ("monospace", 11)
 
 # layout
@@ -122,7 +144,7 @@ monitor_frame = sg.Frame(
                 font=MONOFONT,
                 disabled=True,
                 no_scrollbar=False,
-                background_color=MonColors.bg,
+                background_color=MonColors["bg"],
                 size=(35, 20),
                 expand_x=True,
                 key="-MONITORDISPLAY-",
@@ -148,7 +170,7 @@ monitor_frame = sg.Frame(
     ],
 )
 
-keymap_print = "\n".join(f"{k}: {v}" for k, v in keymap.items())
+keymap_print = "\n".join(f"{k}: {v.desc}" for k, v in keymap.items())
 
 controller_frame = sg.Frame(
     "键控",
@@ -192,7 +214,7 @@ window = sg.Window("UwaCtrl", layout, finalize=True, return_keyboard_events=True
 
 
 def mypopup_err(msg: str) -> None:
-    sg.popup_ok(msg, title="错误", font=UIFONTSMALL, text_color="red")
+    sg.popup_non_blocking(msg, title="错误", font=UIFONTSMALL, text_color="red")
 
 
 while True:
@@ -234,14 +256,18 @@ while True:
                 port = selected[0]
 
                 try:
-                    lora_serial = serial.Serial(
-                        port=port,
-                        baudrate=9600,
-                        bytesize=serial.EIGHTBITS,
-                        parity=serial.PARITY_NONE,
-                        stopbits=serial.STOPBITS_ONE,
-                        timeout=1,
-                    )
+                    if DEBUGMODE:
+                        # loop serial for debugging
+                        lora_serial = serial.serial_for_url("loop://")
+                    else:
+                        lora_serial = serial.Serial(
+                            port=port,
+                            baudrate=9600,
+                            bytesize=serial.EIGHTBITS,
+                            parity=serial.PARITY_NONE,
+                            stopbits=serial.STOPBITS_ONE,
+                            timeout=1,
+                        )
                 except serial.SerialException as e:
                     # fail
                     lora_serial = None
@@ -268,7 +294,7 @@ while True:
                         mypopup_err(f"发送命令失败: {e}")
                         continue
                     window["-MONITORDISPLAY-"].print(
-                        "Sent: " + dat, colors=MonColors.manualsent, end=""
+                        "Sent: " + dat, colors=MonColors["manualsent"], end=""
                     )
                     window["-SENDCMD-"].update("")
                 else:
@@ -278,13 +304,16 @@ while True:
             window["-MONITORDISPLAY-"].update("")
         case "-READTHRD-RECEIVE-":
             rec = values["-READTHRD-RECEIVE-"]
-            tcolor = MonColors.other
+            tcolor = MonColors["other"]
             match rec[0]:
                 case "E":
-                    tcolor = MonColors.error
+                    tcolor = MonColors["error"]
                 case "C":
-                    tcolor = MonColors.copy
+                    tcolor = MonColors["copy"]
             window["-MONITORDISPLAY-"].print(rec, colors=tcolor, end="")
+        case "-READTHRD-ERROR-":
+            mypopup_err("串口读取失败")
+            break
         case "-ENABLEKBDCTRL-":
             enable_kbdctrl = values["-ENABLEKBDCTRL-"]
         case "-KBDCTRL-":
@@ -306,9 +335,9 @@ while True:
                         window["-KBDCTRL-"].update("")
                         continue
                     window["-MONITORDISPLAY-"].print(
-                        "Kbdctrl sent: " + cmd, colors=MonColors.kbdsent
+                        "Kbdctrl sent: " + cmd, colors=MonColors["kbdsent"]
                     )
-                    window["-SENDCMD-"].update("")
+                    window["-KBDCTRL-"].update("")
                 else:
                     mypopup_err("键控失败: 串口未选择或未开启")
                     window["-KBDCTRL-"].update("")
@@ -321,6 +350,7 @@ while True:
 
 # cleanup
 if serial_thread and serial_thread.is_alive():
+    thread_stop = True
     serial_thread.join(timeout=0.5)
 if lora_serial:
     lora_serial.close()
