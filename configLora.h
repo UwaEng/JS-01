@@ -1,4 +1,5 @@
 #pragma once
+#include "config.h"
 #include "lorapins.h"
 #include <Arduino.h>
 
@@ -46,14 +47,14 @@ docs link: http://www.ashining.com.cn/data/a39c_t400a22d1a.zip
 // Sleep Time
 #define LORA_SLEEPTIME 0
 // Group & Addr
-// Addr 25 for sub, 26 for dom
+// Addr TEAM_ID * 2 for sub, TEAM_ID * 2 + 1 for dom
 #define LORA_LOCGROUP 25
 #define LORA_TARGGROUP 0 // unused in fix point mode
 #if PROGTYPE == SUB
-#define LORA_LOCADDR 25
+#define LORA_LOCADDR TEAM_ID * 2
 #define LORA_TARGADDR 0 // unused in fix point mode
 #elif PROGTYPE == DOM
-#define LORA_LOCADDR 26
+#define LORA_LOCADDR TEAM_ID * 2 + 1
 #define LORA_TARGADDR 0 // unused in fix point mode
 #endif
 
