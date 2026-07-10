@@ -6,6 +6,11 @@ import typing
 from time import sleep
 import threading
 
+# direct mode, for computer direct connect to lora module (via usb to ttl)
+DIRECTMODE = True
+
+TEAM_ID = 1
+
 # debug mode, adds a loop serial for debugging
 DEBUGMODE = False
 
@@ -37,6 +42,19 @@ def serial_read_thread() -> None:
         sleep(0.01)
 
 
+CHANNEL = 20
+GROUP = 25
+ADDR = TEAM_ID * 2
+msghead = bytes([GROUP, ADDR, CHANNEL])
+
+
+def sersend(ser: serial.Serial, msg: str):
+    if DIRECTMODE:
+        ser.write(msghead + bytes(msg, "ascii"))
+    else:
+        ser.write(bytes(msg, "ascii"))
+
+
 MonColors = {
     "bg": "black",
     "other": "white",
@@ -44,6 +62,7 @@ MonColors = {
     "copy": "green",
     "manualsent": "blue",
     "kbdsent": "grey",
+    "innersent": "grey",
 }
 
 
@@ -71,20 +90,39 @@ keymap: dict[str, mapitem] = {
     "d": mapitem("Smf1,vf255", "右转"),
     "e": mapitem("Smf0", "停止转向"),
     # float
-    "k": mapitem("Sml1,vl255", "上浮"),
-    "j": mapitem("Sml2,vl255", "下沉"),
+    "j": mapitem("Sml1,vl{speed}", "下沉"),
+    "k": mapitem("Sml2,vl{speed}", "上浮"),
     "l": mapitem("Sml0", "停止沉浮"),
     # Servos
     "i": mapitem("Ssg0", "抓取"),
     "o": mapitem("Ssg90", "释放"),
 }
+float_speed: int = 255
+speed_delta = 32
+speed_min = 96 - 1
+speed_max = 255
+
+
+def clamp(min_value, max_value, value):
+    return max(min_value, min(max_value, value))
 
 
 def interpret_kbdctrl(keypress: str) -> typing.Optional[str]:
+    global float_speed
     opers = keymap.get(keypress)
     if opers:
+        if "{speed}" in opers.cmd:
+            return opers.cmd.format(speed=float_speed)
         return opers.cmd
     else:
+        if keypress == "r":
+            float_speed += speed_delta
+            float_speed = clamp(speed_min, speed_max, float_speed)
+            return f"inner: float speed + {speed_delta} = {float_speed}"
+        elif keypress == "f":
+            float_speed -= speed_delta
+            float_speed = clamp(speed_min, speed_max, float_speed)
+            return f"inner: float speed - {speed_delta} = {float_speed}"
         return None
 
 
@@ -289,7 +327,7 @@ while True:
                 dat = text.rstrip("\r\n") + "\n"
                 if lora_serial and lora_serial.is_open:
                     try:
-                        lora_serial.write(bytes(dat, "ascii"))
+                        sersend(lora_serial, dat)
                     except Exception as e:
                         mypopup_err(f"发送命令失败: {e}")
                         continue
@@ -323,13 +361,18 @@ while True:
                 keypress = values["-KBDCTRL-"]
                 cmd = interpret_kbdctrl(keypress)
                 if not cmd:
-                    mypopup_err(f"键控失败: 按键 {keypress} 无效")
+                    # mypopup_err(f"键控失败: 按键 {keypress} 无效")
+                    window["-KBDCTRL-"].update("")
+                    continue
+                # inner
+                if cmd.startswith("inner"):
+                    window["-MONITORDISPLAY-"].print(cmd, colors=MonColors["innersent"])
                     window["-KBDCTRL-"].update("")
                     continue
                 # send
                 if lora_serial and lora_serial.is_open:
                     try:
-                        lora_serial.write(bytes(cmd + "\n", "ascii"))
+                        sersend(lora_serial, cmd + "\n")
                     except Exception as e:
                         mypopup_err(f"Kbdctrl fail: {e}")
                         window["-KBDCTRL-"].update("")
