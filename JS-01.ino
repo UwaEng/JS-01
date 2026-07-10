@@ -1,4 +1,6 @@
 #include "configLora.h"
+#define SUB 0
+#define DOM 1
 
 #if PROGTYPE == SUB
 #include "sub.h"
