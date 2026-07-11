@@ -151,7 +151,6 @@ MONOFONTSMALL = ("monospace", 11)
 portlist = get_ports()
 lora_serial = None
 serial_thread = None
-enable_kbdctrl: bool = False
 
 serial_setup_frame = sg.Frame(
     "串口",
@@ -381,12 +380,8 @@ while True:
             mypopup_err("串口读取失败")
             break
 
-        case "-ENABLE-KBDCTRL-":
-            enable_kbdctrl = values["-ENABLE-KBDCTRL-"]
-
         case "-KBDCTRL-":
-            # yeah i know this code is shitty but whatever
-            if enable_kbdctrl:
+            if values["-ENABLE-KBDCTRL-"]:
                 # keyboard control
                 keypress = values["-KBDCTRL-"]
                 cmd = interpret_kbdctrl(keypress)
