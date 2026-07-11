@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass
 import serial
@@ -7,6 +8,9 @@ import typing
 from time import sleep
 import threading
 
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("JS-01 Ctrl")
+
 # direct mode, for computer direct connect to lora module (via usb to ttl)
 DIRECTMODE = True
 
@@ -15,7 +19,7 @@ TEAM_ID = 1
 # debug mode, adds a loop serial for debugging
 DEBUGMODE = os.getenv("DEBUG") == "1"
 if DEBUGMODE:
-    print("debug mode enabled")
+    logger.warning("debug mode is enabled")
 
 # functions
 
@@ -41,6 +45,7 @@ def serial_read_thread() -> None:
                 window.write_event_value("-READTHRD-RECEIVE-", dat + "\n")
         except Exception as e:
             window.write_event_value("-READTHRD-ERROR-", e)
+            logger.error(f"readthread: {e}")
             return
         sleep(0.01)
 
@@ -53,9 +58,13 @@ msghead = bytes([GROUP, ADDR, CHANNEL])
 
 def sersend(ser: serial.Serial, msg: str):
     if DIRECTMODE:
-        ser.write(msghead + bytes(msg, "ascii"))
+        pack = msghead + bytes(msg, "ascii")
+        ser.write(pack)
+        logger.debug(f"sent direct {pack}")
     else:
-        ser.write(bytes(msg, "ascii"))
+        pack = bytes(msg, "ascii")
+        ser.write(pack)
+        logger.debug(f"sent {pack}")
 
 
 MonColors = {
@@ -251,15 +260,17 @@ layout = [
 # setup
 
 sg.theme(THEME)
-window = sg.Window("UwaCtrl", layout, finalize=True, return_keyboard_events=True)
+window = sg.Window("JS-01 Ctrl", layout, finalize=True, return_keyboard_events=True)
 
 
 def mypopup_err(msg: str) -> None:
     sg.popup_non_blocking(msg, title="错误", font=UIFONTSMALL, text_color="red")
+    logger.warning(msg)
 
 
 while True:
     event, values = window.read()
+    logger.debug(f"window: {event}, {values}")
     if event == sg.WINDOW_CLOSED:
         break
 
@@ -268,6 +279,7 @@ while True:
             # refresh ports
             portlist = get_ports()
             window["-SELECT-PORT-"].update(values=portlist)
+
         case "-TOGGLE-SERIAL-":
             if lora_serial and lora_serial.is_open:
                 # is opened
@@ -281,11 +293,14 @@ while True:
                         continue
                 if not lora_serial.is_open:
                     # success
+                    logger.info("serial closed")
                     window["-TOGGLE-SERIAL-"].update("开启")
                     lora_serial = None
                     if serial_thread and serial_thread.is_alive():
-                        serial_thread.join(timeout=1)
+                        thread_stop = True
+                        serial_thread.join()
                     serial_thread = None
+                    logger.debug("joined thread")
             else:
                 # is closed
                 # try to open serial
@@ -317,13 +332,18 @@ while True:
                 if lora_serial and lora_serial.is_open:
                     # success
                     window["-TOGGLE-SERIAL-"].update("关闭")
+                    logger.info(f"serial started: {lora_serial}")
                     if serial_thread and serial_thread.is_alive():
-                        serial_thread.join(timeout=1)
+                        thread_stop = True
+                        serial_thread.join()
+                        logger.debug("joined existing thread")
                     serial_thread = threading.Thread(
                         target=serial_read_thread, daemon=True
                     )
                     serial_thread.start()
-        case "Return:36" | "\r" | "\n":
+                    logger.debug("created new thread")
+
+        case "Return:36" | "\r" | "\n":  # HACK: shitty, use bind
             if window.find_element_with_focus().Key == "-SEND-CMD-":
                 # send cmd
                 text = values["-SEND-CMD-"]
@@ -337,12 +357,15 @@ while True:
                     window["-MONITOR-DISPLAY-"].print(
                         "Sent: " + dat, colors=MonColors["manualsent"], end=""
                     )
+                    logger.debug(f"manually sent: {dat}")
                     window["-SEND-CMD-"].update("")
                 else:
                     mypopup_err("发送命令失败: 串口未选择或未开启")
                     continue
+
         case "-CLEAR-MONITOR-":
             window["-MONITOR-DISPLAY-"].update("")
+
         case "-READTHRD-RECEIVE-":
             rec = values["-READTHRD-RECEIVE-"]
             tcolor = MonColors["other"]
@@ -352,11 +375,15 @@ while True:
                 case "C":
                     tcolor = MonColors["copy"]
             window["-MONITOR-DISPLAY-"].print(rec, colors=tcolor, end="")
+            logger.debug(f"received {rec}")
+
         case "-READTHRD-ERROR-":
             mypopup_err("串口读取失败")
             break
+
         case "-ENABLE-KBDCTRL-":
             enable_kbdctrl = values["-ENABLE-KBDCTRL-"]
+
         case "-KBDCTRL-":
             # yeah i know this code is shitty but whatever
             if enable_kbdctrl:
@@ -366,12 +393,14 @@ while True:
                 if not cmd:
                     # mypopup_err(f"键控失败: 按键 {keypress} 无效")
                     window["-KBDCTRL-"].update("")
+                    logger.warning(f"kbdctrl failed: key {keypress} invalid")
                     continue
                 # inner
                 if cmd.startswith("inner"):
                     window["-MONITOR-DISPLAY-"].print(
                         cmd, colors=MonColors["innersent"]
                     )
+                    logger.debug(f"kbdctrl inner operation: {cmd}")
                     window["-KBDCTRL-"].update("")
                     continue
                 # send
@@ -386,6 +415,7 @@ while True:
                         "Kbdctrl sent: " + cmd, colors=MonColors["kbdsent"]
                     )
                     window["-KBDCTRL-"].update("")
+                    logger.debug(f"kbdctrl sent: {cmd}")
                 else:
                     mypopup_err("键控失败: 串口未选择或未开启")
                     window["-KBDCTRL-"].update("")
@@ -399,7 +429,10 @@ while True:
 # cleanup
 if serial_thread and serial_thread.is_alive():
     thread_stop = True
-    serial_thread.join(timeout=0.5)
+    serial_thread.join()
+    logger.debug("serial read thread joined")
 if lora_serial:
     lora_serial.close()
+    logger.debug("serial closed")
 window.close()
+logger.debug("window closed")
