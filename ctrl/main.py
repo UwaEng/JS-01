@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass
 import serial
 from serial.tools import list_ports
@@ -12,7 +13,9 @@ DIRECTMODE = True
 TEAM_ID = 1
 
 # debug mode, adds a loop serial for debugging
-DEBUGMODE = False
+DEBUGMODE = os.getenv("DEBUG") == "1"
+if DEBUGMODE:
+    print("debug mode enabled")
 
 # functions
 
