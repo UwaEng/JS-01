@@ -153,7 +153,7 @@ serial_setup_frame = sg.Frame(
                 expand_x=True,
                 select_mode="single",
                 tooltip="串口列表",
-                key="-SELECTPORT-",
+                key="-SELECT-PORT-",
             ),
         ],
         [
@@ -161,13 +161,13 @@ serial_setup_frame = sg.Frame(
                 "刷新",
                 font=UIFONT,
                 tooltip="刷新串口列表",
-                key="-REFRESHPORTS-",
+                key="-REFRESH-PORTS-",
             ),
             sg.Button(
                 "开启",
                 font=UIFONT,
                 tooltip="开启当前选择的串口",
-                key="-TOGGLESERIAL-",
+                key="-TOGGLE-SERIAL-",
             ),
         ],
     ],
@@ -185,7 +185,7 @@ monitor_frame = sg.Frame(
                 background_color=MonColors["bg"],
                 size=(35, 20),
                 expand_x=True,
-                key="-MONITORDISPLAY-",
+                key="-MONITOR-DISPLAY-",
             )
         ],
         [
@@ -194,7 +194,7 @@ monitor_frame = sg.Frame(
                 size=(30, 1),
                 expand_x=True,
                 tooltip="手动发送指令",
-                key="-SENDCMD-",
+                key="-SEND-CMD-",
             ),
         ],
         [
@@ -202,7 +202,7 @@ monitor_frame = sg.Frame(
                 "清空",
                 font=UIFONT,
                 tooltip="清空监视器内容",
-                key="-CLEARMONITOR-",
+                key="-CLEAR-MONITOR-",
             ),
         ],
     ],
@@ -220,7 +220,7 @@ controller_frame = sg.Frame(
                 default=False,
                 enable_events=True,
                 tooltip="开启键控",
-                key="-ENABLEKBDCTRL-",
+                key="-ENABLE-KBDCTRL-",
             )
         ],
         [
@@ -261,11 +261,11 @@ while True:
         break
 
     match event:
-        case "-REFRESHPORTS-":
+        case "-REFRESH-PORTS-":
             # refresh ports
             portlist = get_ports()
-            window["-SELECTPORT-"].update(values=portlist)
-        case "-TOGGLESERIAL-":
+            window["-SELECT-PORT-"].update(values=portlist)
+        case "-TOGGLE-SERIAL-":
             if lora_serial and lora_serial.is_open:
                 # is opened
                 # try to close serial
@@ -278,7 +278,7 @@ while True:
                         continue
                 if not lora_serial.is_open:
                     # success
-                    window["-TOGGLESERIAL-"].update("开启")
+                    window["-TOGGLE-SERIAL-"].update("开启")
                     lora_serial = None
                     if serial_thread and serial_thread.is_alive():
                         serial_thread.join(timeout=1)
@@ -287,7 +287,7 @@ while True:
                 # is closed
                 # try to open serial
 
-                selected = values["-SELECTPORT-"]  # note that this value is a list
+                selected = values["-SELECT-PORT-"]  # note that this value is a list
                 if len(selected) < 1:
                     mypopup_err("请选择一个串口")
                     continue
@@ -313,7 +313,7 @@ while True:
                     continue
                 if lora_serial and lora_serial.is_open:
                     # success
-                    window["-TOGGLESERIAL-"].update("关闭")
+                    window["-TOGGLE-SERIAL-"].update("关闭")
                     if serial_thread and serial_thread.is_alive():
                         serial_thread.join(timeout=1)
                     serial_thread = threading.Thread(
@@ -321,9 +321,9 @@ while True:
                     )
                     serial_thread.start()
         case "Return:36" | "\r" | "\n":
-            if window.find_element_with_focus().Key == "-SENDCMD-":
+            if window.find_element_with_focus().Key == "-SEND-CMD-":
                 # send cmd
-                text = values["-SENDCMD-"]
+                text = values["-SEND-CMD-"]
                 dat = text.rstrip("\r\n") + "\n"
                 if lora_serial and lora_serial.is_open:
                     try:
@@ -331,15 +331,15 @@ while True:
                     except Exception as e:
                         mypopup_err(f"发送命令失败: {e}")
                         continue
-                    window["-MONITORDISPLAY-"].print(
+                    window["-MONITOR-DISPLAY-"].print(
                         "Sent: " + dat, colors=MonColors["manualsent"], end=""
                     )
-                    window["-SENDCMD-"].update("")
+                    window["-SEND-CMD-"].update("")
                 else:
                     mypopup_err("发送命令失败: 串口未选择或未开启")
                     continue
-        case "-CLEARMONITOR-":
-            window["-MONITORDISPLAY-"].update("")
+        case "-CLEAR-MONITOR-":
+            window["-MONITOR-DISPLAY-"].update("")
         case "-READTHRD-RECEIVE-":
             rec = values["-READTHRD-RECEIVE-"]
             tcolor = MonColors["other"]
@@ -348,12 +348,12 @@ while True:
                     tcolor = MonColors["error"]
                 case "C":
                     tcolor = MonColors["copy"]
-            window["-MONITORDISPLAY-"].print(rec, colors=tcolor, end="")
+            window["-MONITOR-DISPLAY-"].print(rec, colors=tcolor, end="")
         case "-READTHRD-ERROR-":
             mypopup_err("串口读取失败")
             break
-        case "-ENABLEKBDCTRL-":
-            enable_kbdctrl = values["-ENABLEKBDCTRL-"]
+        case "-ENABLE-KBDCTRL-":
+            enable_kbdctrl = values["-ENABLE-KBDCTRL-"]
         case "-KBDCTRL-":
             # yeah i know this code is shitty but whatever
             if enable_kbdctrl:
@@ -366,7 +366,9 @@ while True:
                     continue
                 # inner
                 if cmd.startswith("inner"):
-                    window["-MONITORDISPLAY-"].print(cmd, colors=MonColors["innersent"])
+                    window["-MONITOR-DISPLAY-"].print(
+                        cmd, colors=MonColors["innersent"]
+                    )
                     window["-KBDCTRL-"].update("")
                     continue
                 # send
@@ -377,7 +379,7 @@ while True:
                         mypopup_err(f"Kbdctrl fail: {e}")
                         window["-KBDCTRL-"].update("")
                         continue
-                    window["-MONITORDISPLAY-"].print(
+                    window["-MONITOR-DISPLAY-"].print(
                         "Kbdctrl sent: " + cmd, colors=MonColors["kbdsent"]
                     )
                     window["-KBDCTRL-"].update("")
