@@ -8,22 +8,16 @@ import typing
 from time import sleep
 import threading
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger("JS-01 Ctrl")
-
-# direct mode, for computer direct connect to lora module (via usb to ttl)
-DIRECTMODE = True
-
-TEAM_ID = 1
 
 # debug mode, adds a loop serial for debugging
 DEBUGMODE = os.getenv("DEBUG") == "1"
 if DEBUGMODE:
     logger.warning("debug mode is enabled")
 
+
 # functions
-
-
 def get_ports() -> typing.List[str]:
     ports = list_ports.comports()
     portdevs = [p.device for p in ports]
@@ -50,15 +44,22 @@ def serial_read_thread() -> None:
         sleep(0.01)
 
 
-CHANNEL = 20
-GROUP = 25
-ADDR = TEAM_ID * 2
-msghead = bytes([GROUP, ADDR, CHANNEL])
+is_direct_mode: bool = False
+team_id: int = 0
+CHANNEL: int = 20
+GROUP: int = 25
 
 
 def sersend(ser: serial.Serial, msg: str):
-    if DIRECTMODE:
+    global is_direct_mode
+    if is_direct_mode:
+        global team_id
+        if team_id <= 0 or team_id > 127:
+            raise ValueError(f"team_id{team_id}无效, 必须在(0, 127]区间内")
+        addr = team_id * 2
+        msghead = bytes([GROUP, addr, CHANNEL])
         pack = msghead + bytes(msg, "ascii")
+
         ser.write(pack)
         logger.debug(f"sent direct {pack}")
     else:
@@ -160,7 +161,7 @@ serial_setup_frame = sg.Frame(
                 portlist,
                 enable_events=True,
                 font=UIFONT,
-                size=(15, 3),
+                size=(0, 3),
                 expand_x=True,
                 select_mode="single",
                 tooltip="串口列表",
@@ -181,6 +182,27 @@ serial_setup_frame = sg.Frame(
                 key="-TOGGLE-SERIAL-",
             ),
         ],
+        [
+            sg.Check(
+                "直连模式",
+                font=UIFONT,
+                tooltip="直接连接通讯模块",
+                enable_events=True,
+                key="-ENABLE-DIRECT-MODE-",
+                default=False,
+            ),
+        ],
+        [
+            sg.Text("队伍号"),
+            sg.Input(
+                "0",
+                font=UIFONT,
+                tooltip="队伍编号, 与机器保持一致, 只在直连模式有效",
+                size=(0, 1),
+                expand_x=True,
+                key="-TEAM-ID-",
+            ),
+        ],
     ],
 )
 monitor_frame = sg.Frame(
@@ -194,7 +216,7 @@ monitor_frame = sg.Frame(
                 disabled=True,
                 no_scrollbar=False,
                 background_color=MonColors["bg"],
-                size=(35, 20),
+                size=(40, 23),
                 expand_x=True,
                 key="-MONITOR-DISPLAY-",
             )
@@ -237,7 +259,7 @@ controller_frame = sg.Frame(
         [
             sg.Input(
                 font=UIFONT,
-                size=(15, 1),
+                size=(12, 1),
                 expand_x=True,
                 enable_events=True,
                 tooltip="此处输入",
@@ -274,6 +296,7 @@ while True:
         break
 
     match event:
+        # ==== Setup ====
         case "-REFRESH-PORTS-":
             # refresh ports
             portlist = get_ports()
@@ -342,8 +365,32 @@ while True:
                     serial_thread.start()
                     logger.debug("created new thread")
 
+        case "-ENABLE-DIRECT-MODE-":
+            is_direct_mode = values["-ENABLE-DIRECT-MODE-"]
+            logger.debug("enabled direct mode")
+
+        # ==== Monitor ====
         case "Return:36" | "\r" | "\n":  # HACK: shitty, use bind
             if window.find_element_with_focus().Key == "-SEND-CMD-":
+                if is_direct_mode:
+                    # get team id
+                    raw = values["-TEAM-ID-"]
+                    try:
+                        val = int(raw)
+                    except (ValueError, TypeError):
+                        # conversion fail
+                        mypopup_err(f"team_id: {raw}无法转换为整数")
+                        continue
+                    # check val
+                    if val <= 0:
+                        mypopup_err(f"team_id: {raw}不能小于或等于0")
+                        continue
+                    if val > 127:
+                        mypopup_err(f"team_id: {raw}不能大于127")
+                        continue
+                    team_id = val
+                    logger.debug(f"team_id set to {val}")
+
                 # send cmd
                 text = values["-SEND-CMD-"]
                 dat = text.rstrip("\r\n") + "\n"
@@ -380,6 +427,7 @@ while True:
             mypopup_err("串口读取失败")
             break
 
+        # ==== Kbdctrl ====
         case "-KBDCTRL-":
             if values["-ENABLE-KBDCTRL-"]:
                 # keyboard control
@@ -398,6 +446,24 @@ while True:
                     logger.debug(f"kbdctrl inner operation: {cmd}")
                     window["-KBDCTRL-"].update("")
                     continue
+                if is_direct_mode:
+                    # get team id
+                    raw = values["-TEAM-ID-"]
+                    try:
+                        val = int(raw)
+                    except (ValueError, TypeError):
+                        # conversion fail
+                        mypopup_err(f"team_id: {raw}无法转换为整数")
+                        continue
+                    # check val
+                    if val <= 0:
+                        mypopup_err(f"team_id: {raw}不能小于或等于0")
+                        continue
+                    if val > 127:
+                        mypopup_err(f"team_id: {raw}不能大于127")
+                        continue
+                    team_id = val
+                    logger.debug(f"team_id set to {val}")
                 # send
                 if lora_serial and lora_serial.is_open:
                     try:

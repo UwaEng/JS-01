@@ -15,7 +15,7 @@
 #error PROGTYPE must be 0 or 1 (SUB or DOM)
 #endif
 // dunno why, but putting SUB and DOM definitions here gives error
-#if TEAM_ID == 0
+#if TEAM_ID <= 0
 #error TEAM_ID must not be 0
 #endif
 #if TEAM_ID > 127
