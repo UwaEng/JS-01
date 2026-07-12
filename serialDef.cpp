@@ -7,4 +7,4 @@ to prevent multiple instances and weird bugs
 
 SoftwareSerial LoraSerial(PINLORARX, PINLORATX);
 // dunno why this doesn't work, only works with #define, putted that in pins.h
-//SoftwareSerial DebugSerial(PINRX, PINTX);
+// SoftwareSerial DebugSerial(PINRX, PINTX);

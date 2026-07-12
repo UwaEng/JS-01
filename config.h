@@ -5,9 +5,9 @@
 // 0 for sub (bot,receive) type, 1 for dom (control,send) type
 #define PROGTYPE DOM
 // Define team id, for different communication channels.
-// DO NOT set to 0, or might end up with null char, which leads to unexpected behavior.
-// Also, don't set it too high, addr and group is one byte each, so max is 127,
-// any bigger value will lead to overflow.
+// DO NOT set to 0, or might end up with null char, which leads to unexpected
+// behavior. Also, don't set it too high, addr and group is one byte each, so
+// max is 127, any bigger value will lead to overflow.
 #define TEAM_ID 1
 
 // Validation checks

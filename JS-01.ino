@@ -11,46 +11,48 @@
 extern SoftwareSerial LoraSerial;
 
 void setup() {
-  // Init Lora
-  // Setup
-  pinMode(PINMD0, OUTPUT);
-  pinMode(PINMD1, OUTPUT);
-  pinMode(PINLED, OUTPUT);
-  LoraSerial.begin(9600);
-  LoraSerial.setTimeout(1000);
-  DebugSerial.begin(9600);
-  DebugSerial.setTimeout(1000);
+    // Init Lora
+    // Setup
+    pinMode(PINMD0, OUTPUT);
+    pinMode(PINMD1, OUTPUT);
+    pinMode(PINLED, OUTPUT);
+    LoraSerial.begin(9600);
+    LoraSerial.setTimeout(1000);
+    DebugSerial.begin(9600);
+    DebugSerial.setTimeout(1000);
 
-  DebugSerial.println();
+    DebugSerial.println();
 
 // Init
 #if PROGTYPE == SUB
-  subInit();
+    subInit();
 #elif PROGTYPE == DOM
-  domInit();
+    domInit();
 #endif
 
-  loraConfig();
+    loraConfig();
 
-  loraWorkMode();
+    loraWorkMode();
 
-  digitalWrite(PINLED, HIGH);
-  // Note: F() macro stores the string in the program instead of in RAM, which saves up the valuable memory in Arduino
-  // All constant strings in this program will be used this way
-  DebugSerial.println(F("INFO: Lora module setup complete, entered work mode"));
+    digitalWrite(PINLED, HIGH);
+    // Note: F() macro stores the string in the program instead of in RAM, which
+    // saves up the valuable memory in Arduino All constant strings in this
+    // program will be used this way
+    DebugSerial.println(
+        F("INFO: Lora module setup complete, entered work mode"));
 #if PROGTYPE == SUB
-  DebugSerial.println(F("SUB started"));
+    DebugSerial.println(F("SUB started"));
 #elif PROGTYPE == DOM
-  DebugSerial.println(F("DOM started"));
+    DebugSerial.println(F("DOM started"));
 #endif
 }
 
 void loop() {
 #if PROGTYPE == SUB
-  subLoop();
-  delay(100);  // maybe try to decrease the delay?
+    subLoop();
+    delay(100); // maybe try to decrease the delay?
 #elif PROGTYPE == DOM
-  domLoop();
-  delay(100);
+    domLoop();
+    delay(100);
 #endif
 }
